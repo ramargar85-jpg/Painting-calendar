@@ -37,20 +37,23 @@ button.p{background:var(--ac);color:#fff;border-color:var(--ac)}
 .free{color:var(--mu);font-style:italic}
 .warn{background:#fff3cd;color:#664d03;padding:8px 10px;border-radius:8px;margin:8px 0}
 .done{opacity:.55;text-decoration:line-through}
+.pr{margin-top:6px;font-size:.8rem}
+.hrs{width:100%}
 </style>
 </head>
 <body>
 <main>
 <h1>⚔️ Painting Calendar 2027</h1>
-<div class="mu">Each fortnight has a few painting sessions. The queue fills them in order, so reorder or add models and the whole year reshuffles.</div>
+<div class="mu">Choose how often you paint and each month gets its share of sessions. The queue fills them in order (high priority first), so change priorities, reorder or add models and the whole year reshuffles.</div>
 
 <div class="stats" id="stats"></div>
 
 <div class="row card" style="margin-bottom:8px">
-  <label>Sessions per fortnight:
-    <select id="mode"><option value="alt">3 and 4 alternating</option><option value="3">3 every fortnight</option><option value="4">4 every fortnight</option></select>
-  </label>
-  <span class="mu">Session length: IS 3 · BIS 4 · C 3 · MV 4 · Mo 3 (the upper end of your estimates, so goals stay achievable).</span>
+  <label>I paint <select id="fn"></select> session(s) per <select id="fu"><option value="day">day</option><option value="week">week</option><option value="fortnight">fortnight</option><option value="month">month</option></select></label>
+  <b id="fres"></b>
+  <label>Hours per session: <select id="len"></select></label>
+  <div class="row hrs"><b>Hours needed per model type:</b><span id="hrs" class="row"></span></div>
+  <span class="mu">Defaults: IS 6 h · BIS 8 h · C 6 h · MV 8 h · Mo 6 h. Changing a type updates every model of that type. Longer sessions mean fewer sessions per model.</span>
 </div>
 
 <h2>Queue (paint order)</h2>
@@ -60,6 +63,7 @@ button.p{background:var(--ac);color:#fff;border-color:var(--ac)}
 <div class="card row">
   <input id="nm" placeholder="Model / unit name" style="flex:1;min-width:160px">
   <select id="cd"></select>
+  <select id="apr"><option value="H">High priority</option><option value="M" selected>Medium priority</option><option value="L">Low priority</option></select>
   <select id="pos"><option value="end">Add to end of queue</option><option value="next">Paint next</option></select>
   <button class="p" id="add">Add &amp; reschedule</button>
 </div>
@@ -78,35 +82,56 @@ button.p{background:var(--ac);color:#fff;border-color:var(--ac)}
 <p class="row" style="margin-top:20px"><button id="reset">Reset to starting list</button></p>
 </main>
 <script>
-var CODES={IS:['Infantry squad 3–5',3],BIS:['Infantry squad 10',4],C:['Character',3],MV:['Monster / vehicle',4],Mo:['Mounted',3]};
+var CODES={IS:['Infantry squad 3–5',6],BIS:['Infantry squad 10',8],C:['Character',6],MV:['Monster / vehicle',8],Mo:['Mounted',6]}; // hours of work per model (original estimates at 2 h per session)
 var MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
 var KEY='paintcal2027';
-function start(){return {mode:'alt',nid:20,models:[
- {id:1,n:'Chaos Terminator Squad',c:'IS',d:0},
- {id:2,n:'Votann Hearthkyn Pioneers',c:'Mo',d:0},
- {id:3,n:'Votann Berserks',c:'IS',d:0},
- {id:4,n:'Death Guard Lord of Virulence',c:'C',d:0},
- {id:5,n:'Votann Hekaton Land Fortress',c:'MV',d:0},
- {id:6,n:'Votann Kaprika',c:'MV',d:1},
- {id:7,n:'Votann Brokhyr (started)',c:'IS',d:1},
- {id:8,n:'Votann Brokhyr (second unit)',c:'IS',d:0},
- {id:9,n:'Emperor’s Children Lucius',c:'C',d:0},
- {id:10,n:'Votann Lance character',c:'C',d:0}]};}
+function start(){return {freq:{n:3,unit:'fortnight'},len:2,nid:20,models:[
+ {id:1,n:'Chaos Terminator Squad',c:'IS',dh:0},
+ {id:2,n:'Votann Hearthkyn Pioneers',c:'Mo',dh:0},
+ {id:3,n:'Votann Berserks',c:'IS',dh:0},
+ {id:4,n:'Death Guard Lord of Virulence',c:'C',dh:0},
+ {id:5,n:'Votann Hekaton Land Fortress',c:'MV',dh:0},
+ {id:6,n:'Votann Kaprika',c:'MV',dh:2},
+ {id:7,n:'Votann Brokhyr (started)',c:'IS',dh:2},
+ {id:8,n:'Votann Brokhyr (second unit)',c:'IS',dh:0},
+ {id:9,n:'Emperor’s Children Lucius',c:'C',dh:0},
+ {id:10,n:'Votann Lance character',c:'C',dh:0}]};}
 var S;
 try{var raw=localStorage.getItem(KEY);S=raw?JSON.parse(raw):start();}catch(e){S=start();}
 if(!S||!S.models)S=start();
+function norm(){
+  if(!S.freq){S.freq={n:S.per||(S.mode==='4'?4:3),unit:'fortnight'};}
+  delete S.per;delete S.mode;if(!S.len)S.len=2;
+  S.hrs=S.hrs||{};Object.keys(CODES).forEach(function(k){if(!S.hrs[k])S.hrs[k]=CODES[k][1];});
+  S.models.forEach(function(m){if(m.dh===undefined){m.dh=(m.d||0)*2;delete m.d;}if(!m.p)m.p='M';});
+}
+norm();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
-function need(m){return CODES[m.c][1];}
+function need(m){return S.hrs[m.c];}
+var PR=[['H','High priority'],['M','Medium priority'],['L','Low priority']];
+var UNITS={day:1,week:7,fortnight:14};
+function monthCaps(){
+  var out=[],cum=0,prev=0;
+  for(var m=0;m<12;m++){
+    var dim=new Date(2027,m+1,0).getDate();
+    cum+=S.freq.unit==='month'?S.freq.n:S.freq.n*dim/UNITS[S.freq.unit];
+    var r=Math.round(cum);out.push(r-prev);prev=r;
+  }
+  return out;
+}
+function ordered(){var r={H:0,M:1,L:2};return S.models.map(function(m,i){return {m:m,i:i};}).sort(function(a,b){return (r[a.m.p]-r[b.m.p])||(a.i-b.i);}).map(function(x){return x.m;});}
+function remS(m){return Math.ceil(Math.max(0,need(m)-m.dh)/S.len-1e-9);}
+function fmtH(h){var t=Math.round(h*60),H=Math.floor(t/60),M=t%60;return (H?H+' h':'')+(H&&M?' ':'')+(M?M+' min':'')||'0 h';}
 function $(i){return document.getElementById(i);}
 
 function schedule(){
-  var q=S.models.filter(function(m){return need(m)-m.d>0;}).map(function(m){return {m:m,rem:need(m)-m.d};});
-  var months=[],idx=0;
+  var q=ordered().filter(function(m){return remS(m)>0;}).map(function(m){return {m:m,rem:remS(m)};});
+  var months=[],caps=monthCaps();
   for(var mo=0;mo<12;mo++){
     var M={name:MONTHS[mo],fn:[],finish:[],touch:[]};
-    for(var h=0;h<2;h++){
-      var cap=S.mode==='alt'?(idx%2?4:3):Number(S.mode);idx++;
+    for(var h=0;h<1;h++){
+      var cap=caps[mo];
       var F={cap:cap,blocks:[],free:0};
       while(cap>0&&q.length){
         var t=Math.min(cap,q[0].rem);
@@ -124,33 +149,35 @@ function schedule(){
 
 function render(){
   var sc=schedule(),total=0,done=0;
-  S.models.forEach(function(m){total+=need(m);done+=Math.min(m.d,need(m));});
-  var remaining=total-done,fin=null;
+  var remaining=0,remH=0;S.models.forEach(function(m){remaining+=remS(m);remH+=Math.max(0,need(m)-m.dh);});
+  var fin=null;
   sc.months.forEach(function(M,i){if(remaining>0&&M.finish.length&&sc.left.length===0)fin=i;});
   var lastBusy=-1;sc.months.forEach(function(M,i){if(M.fn.some(function(f){return f.blocks.length;}))lastBusy=i;});
   $('stats').innerHTML=
-   '<div class="card"><b>'+S.models.filter(function(m){return m.d>=need(m);}).length+' / '+S.models.length+'</b>models finished</div>'+
-   '<div class="card"><b>'+remaining+'</b>sessions left in backlog</div>'+
+   '<div class="card"><b>'+S.models.filter(function(m){return m.dh>=need(m);}).length+' / '+S.models.length+'</b>models finished</div>'+
+   '<div class="card"><b>'+remaining+'</b>sessions left ('+fmtH(remH)+')</div>'+
    '<div class="card"><b>'+(remaining===0?'Done!':(sc.left.length?'After 2027':MONTHS[lastBusy]))+'</b>backlog finished</div>'+
    '<div class="card"><b>'+sc.months.reduce(function(a,M){return a+M.fn.reduce(function(b,f){return b+f.free;},0);},0)+'</b>spare sessions in 2027</div>';
-  $('mode').value=S.mode;
+  var capsNow=monthCaps(),tot=capsNow.reduce(function(a,b){return a+b;},0);
+  $('fn').value=S.freq.n;$('fu').value=S.freq.unit;
+  $('fres').textContent='≈ '+(Math.round(tot/12*10)/10)+' sessions per month · '+tot+' in 2027';$('len').value=S.len;Object.keys(CODES).forEach(function(k){$('h_'+k).value=S.hrs[k];});
 
-  $('list').innerHTML=S.models.map(function(m,i){
-    var n=need(m),pct=Math.min(100,m.d/n*100),ok=m.d>=n;
+  $('list').innerHTML=ordered().map(function(m){
+    var n=need(m),pct=Math.min(100,m.dh/n*100),ok=m.dh>=n;
     return '<div class="m"><div><span class="code">'+m.c+'</span><span class="'+(ok?'done':'')+'">'+esc(m.n)+'</span>'+
-     '<div class="bar"><i style="width:'+pct+'%"></i></div><small class="mu">'+Math.min(m.d,n)+' / '+n+' sessions</small></div>'+
-     '<div class="row"><button data-a="dn" data-i="'+i+'" title="Undo a session">−</button><button class="p" data-a="up" data-i="'+i+'" title="Log a session done">+ session</button></div>'+
-     '<div class="row"><button data-a="mu" data-i="'+i+'" title="Move earlier">↑</button><button data-a="md" data-i="'+i+'" title="Move later">↓</button><button data-a="rm" data-i="'+i+'" title="Remove">✕</button></div></div>';
+     '<div class="bar"><i style="width:'+pct+'%"></i></div><small class="mu">'+fmtH(Math.min(m.dh,n))+' / '+fmtH(n)+' · '+remS(m)+' sessions left</small><select class="pr" data-id="'+m.id+'">'+PR.map(function(o){return '<option value="'+o[0]+'"'+(m.p===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></div>'+
+     '<div class="row"><button data-a="dn" data-id="'+m.id+'" title="Undo a session">−</button><button class="p" data-a="up" data-id="'+m.id+'" title="Log a session done">+ session</button></div>'+
+     '<div class="row"><button data-a="mu" data-id="'+m.id+'" title="Move earlier">↑</button><button data-a="md" data-id="'+m.id+'" title="Move later">↓</button><button data-a="rm" data-id="'+m.id+'" title="Remove">✕</button></div></div>';
   }).join('')||'<span class="mu">Queue is empty.</span>';
 
-  $('warn').innerHTML=sc.left.length?'<div class="warn">Not everything fits in 2027: '+sc.left.map(function(x){return esc(x.m.n);}).join(', ')+' would spill into 2028. Try 4 sessions per fortnight or reorder.</div>':'';
+  $('warn').innerHTML=sc.left.length?'<div class="warn">Not everything fits in 2027: '+sc.left.map(function(x){return esc(x.m.n);}).join(', ')+' would spill into 2028. Try more or longer sessions, or reorder the queue.</div>':'';
 
   $('cal').innerHTML=sc.months.map(function(M){
-    var goal=M.finish.length?'🎯 Finish: '+M.finish.map(function(m){return esc(m.n);}).join(', '):(M.touch.length?'🎯 Progress on '+esc(M.touch[0].n):'Free month: room for new purchases');
+    var goal=M.finish.length?'🎯 Finish: '+M.finish.map(function(m){return esc(m.n);}).join(', '):(M.touch.length?'🎯 Progress on '+esc(M.touch[0].n):(M.fn[0].cap?'Free month: room for new purchases':'No sessions this month'));
     return '<div class="card mon"><h3>'+M.name+'</h3><div class="goal">'+goal+'</div>'+
      M.fn.map(function(F,k){
        var b=F.blocks.map(function(x){return '<span class="chip"><b>'+x.m.c+'</b> '+esc(x.m.n)+' ×'+x.t+'</span>';}).join('');
-       return '<div class="fn"><small>'+(k?'Second':'First')+' fortnight · '+F.cap+' sessions</small>'+(b||'<span class="free">All free</span>')+(F.free&&b?'<span class="free"> +'+F.free+' spare</span>':'')+'</div>';
+       return '<div class="fn"><small>'+(F.cap?F.cap+' session'+(F.cap===1?'':'s')+' × '+fmtH(S.len)+' = '+fmtH(F.cap*S.len):'No sessions')+'</small>'+(b||'<span class="free">All free</span>')+(F.free&&b?'<span class="free"> +'+F.free+' spare</span>':'')+'</div>';
      }).join('')+'</div>';
   }).join('');
   save();
@@ -158,24 +185,35 @@ function render(){
 
 $('list').onclick=function(e){
   var b=e.target.closest('button');if(!b)return;
-  var i=+b.dataset.i,a=b.dataset.a,L=S.models;
-  if(a==='up')L[i].d=Math.min(L[i].d+1,need(L[i]));
-  if(a==='dn')L[i].d=Math.max(L[i].d-1,0);
-  if(a==='mu'&&i>0){var t=L[i];L[i]=L[i-1];L[i-1]=t;}
-  if(a==='md'&&i<L.length-1){var t2=L[i];L[i]=L[i+1];L[i+1]=t2;}
+  var id=+b.dataset.id,a=b.dataset.a,L=S.models,i=L.findIndex(function(x){return x.id===id;});if(i<0)return;
+  if(a==='up')L[i].dh=Math.min(L[i].dh+S.len,need(L[i]));
+  if(a==='dn')L[i].dh=Math.max(L[i].dh-S.len,0);
+  if(a==='mu'||a==='md'){var d=a==='mu'?-1:1,j=i+d;while(j>=0&&j<L.length&&L[j].p!==L[i].p)j+=d;if(j>=0&&j<L.length){var t=L[i];L[i]=L[j];L[j]=t;}}
   if(a==='rm'&&confirm('Remove '+L[i].n+'?'))L.splice(i,1);
   render();
 };
+$('list').onchange=function(e){
+  if(!e.target.classList.contains('pr'))return;
+  var id=+e.target.dataset.id;
+  S.models.forEach(function(m){if(m.id===id)m.p=e.target.value;});
+  render();
+};
+$('hrs').onchange=function(e){var k=e.target.dataset.k;if(k){S.hrs[k]=+e.target.value;render();}};
 $('add').onclick=function(){
   var n=$('nm').value.trim();if(!n){$('nm').focus();return;}
-  var m={id:S.nid++,n:n,c:$('cd').value,d:0};
-  if($('pos').value==='next'){var f=S.models.findIndex(function(x){return x.d<need(x);});S.models.splice(f<0?S.models.length:f,0,m);}
+  var m={id:S.nid++,n:n,c:$('cd').value,dh:0,p:$('apr').value};
+  if($('pos').value==='next'){var f=S.models.findIndex(function(x){return x.p===m.p&&x.dh<need(x);});S.models.splice(f<0?S.models.length:f,0,m);}
   else S.models.push(m);
   $('nm').value='';render();
 };
-$('mode').onchange=function(){S.mode=this.value;render();};
-$('reset').onclick=function(){if(confirm('Reset everything to the starting list?')){S=start();render();}};
-$('cd').innerHTML=Object.keys(CODES).map(function(k){return '<option value="'+k+'">'+k+' · '+CODES[k][0]+' ('+CODES[k][1]+')</option>';}).join('');
+$('fn').onchange=function(){S.freq.n=+this.value;render();};
+$('fu').onchange=function(){S.freq.unit=this.value;render();};
+$('len').onchange=function(){S.len=+this.value;render();};
+$('reset').onclick=function(){if(confirm('Reset everything to the starting list?')){S=start();norm();render();}};
+$('fn').innerHTML=[1,2,3,4,5,6,7,8,9,10].map(function(n){return '<option value="'+n+'">'+n+'</option>';}).join('');
+$('len').innerHTML=[0.5,1,1.5,2,2.5,3].map(function(h){return '<option value="'+h+'">'+fmtH(h)+'</option>';}).join('');
+$('hrs').innerHTML=Object.keys(CODES).map(function(k){return '<label title="'+CODES[k][0]+'">'+k+' <select id="h_'+k+'" data-k="'+k+'">'+[1,2,3,4,5,6,7,8,9,10].map(function(n){return '<option value="'+n+'">'+n+' h</option>';}).join('')+'</select></label>';}).join('');
+$('cd').innerHTML=Object.keys(CODES).map(function(k){return '<option value="'+k+'">'+k+' · '+CODES[k][0]+'</option>';}).join('');
 $('exp').onclick=function(){
   var a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));
@@ -188,7 +226,7 @@ $('file').onchange=function(){
   r.onload=function(){
     try{var d=JSON.parse(r.result);
       if(!d.models||!d.models.length)throw 0;
-      if(confirm('Replace your current data with this backup?')){S=d;render();}
+      if(confirm('Replace your current data with this backup?')){S=d;norm();render();}
     }catch(e){alert('That file is not a valid backup.');}
   };
   r.readAsText(f);this.value='';
