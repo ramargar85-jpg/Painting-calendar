@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Painting Calendar 2027</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#8a2b2b">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--tx:#222;--mu:#6b6860;--bd:#ddd8cc;--ac:#8a2b2b;--ok:#2e7d4f;--chip:#efe9dc;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17161a;--card:#222126;--tx:#ece9e2;--mu:#9d9a92;--bd:#3a3840;--ac:#d9605a;--ok:#5fbf86;--chip:#2e2c33;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#17161a;--card:#222126;--tx:#ece9e2;--mu:#9d9a92;--bd:#3a3840;--ac:#d9605a;--ok:#5fbf86;--chip:#2e2c33;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1000px;margin:0 auto;padding:16px}
+h1{font-size:1.5rem;margin:.2em 0}h2{font-size:1.1rem;margin:1.4em 0 .5em}
+.mu{color:var(--mu)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:12px 0}
+.stats b{display:block;font-size:1.3rem;color:var(--ac)}
+.m{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--bd)}
+.m:first-child{border-top:0}
+.code{font-size:.75rem;font-weight:700;background:var(--chip);border-radius:5px;padding:2px 6px;margin-right:6px}
+.bar{height:6px;background:var(--chip);border-radius:4px;margin-top:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
+button,select,input{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:7px;padding:5px 9px}
+button{cursor:pointer}button:hover{border-color:var(--ac)}
+button.p{background:var(--ac);color:#fff;border-color:var(--ac)}
+.cal{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px}
+.mon h3{margin:0 0 4px;font-size:1rem}
+.goal{font-size:.85rem;color:var(--ok);font-weight:600;margin-bottom:6px}
+.fn{border-top:1px dashed var(--bd);padding:5px 0;font-size:.88rem}
+.fn small{color:var(--mu);display:block}
+.chip{display:inline-block;background:var(--chip);border-radius:6px;padding:1px 7px;margin:2px 3px 0 0}
+.free{color:var(--mu);font-style:italic}
+.warn{background:#fff3cd;color:#664d03;padding:8px 10px;border-radius:8px;margin:8px 0}
+.done{opacity:.55;text-decoration:line-through}
+</style>
+</head>
+<body>
+<main>
+<h1>⚔️ Painting Calendar 2027</h1>
+<div class="mu">Each fortnight has a few painting sessions. The queue fills them in order, so reorder or add models and the whole year reshuffles.</div>
+
+<div class="stats" id="stats"></div>
+
+<div class="row card" style="margin-bottom:8px">
+  <label>Sessions per fortnight:
+    <select id="mode"><option value="alt">3 and 4 alternating</option><option value="3">3 every fortnight</option><option value="4">4 every fortnight</option></select>
+  </label>
+  <span class="mu">Session length: IS 3 · BIS 4 · C 3 · MV 4 · Mo 3 (the upper end of your estimates, so goals stay achievable).</span>
+</div>
+
+<h2>Queue (paint order)</h2>
+<div class="card" id="list"></div>
+
+<h2>Add a new model</h2>
+<div class="card row">
+  <input id="nm" placeholder="Model / unit name" style="flex:1;min-width:160px">
+  <select id="cd"></select>
+  <select id="pos"><option value="end">Add to end of queue</option><option value="next">Paint next</option></select>
+  <button class="p" id="add">Add &amp; reschedule</button>
+</div>
+
+<h2>Calendar</h2>
+<div id="warn"></div>
+<div class="cal" id="cal"></div>
+
+<h2>Backup</h2>
+<div class="card row">
+  <button id="exp">Export backup</button>
+  <button id="imp">Import backup</button>
+  <input type="file" id="file" accept="application/json,.json" hidden>
+  <span class="mu">Saves your queue and progress to a file, so you can restore it on a new phone.</span>
+</div>
+<p class="row" style="margin-top:20px"><button id="reset">Reset to starting list</button></p>
+</main>
+<script>
+var CODES={IS:['Infantry squad 3–5',3],BIS:['Infantry squad 10',4],C:['Character',3],MV:['Monster / vehicle',4],Mo:['Mounted',3]};
+var MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+var KEY='paintcal2027';
+function start(){return {mode:'alt',nid:20,models:[
+ {id:1,n:'Chaos Terminator Squad',c:'IS',d:0},
+ {id:2,n:'Votann Hearthkyn Pioneers',c:'Mo',d:0},
+ {id:3,n:'Votann Berserks',c:'IS',d:0},
+ {id:4,n:'Death Guard Lord of Virulence',c:'C',d:0},
+ {id:5,n:'Votann Hekaton Land Fortress',c:'MV',d:0},
+ {id:6,n:'Votann Kaprika',c:'MV',d:1},
+ {id:7,n:'Votann Brokhyr (started)',c:'IS',d:1},
+ {id:8,n:'Votann Brokhyr (second unit)',c:'IS',d:0},
+ {id:9,n:'Emperor’s Children Lucius',c:'C',d:0},
+ {id:10,n:'Votann Lance character',c:'C',d:0}]};}
+var S;
+try{var raw=localStorage.getItem(KEY);S=raw?JSON.parse(raw):start();}catch(e){S=start();}
+if(!S||!S.models)S=start();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function need(m){return CODES[m.c][1];}
+function $(i){return document.getElementById(i);}
+
+function schedule(){
+  var q=S.models.filter(function(m){return need(m)-m.d>0;}).map(function(m){return {m:m,rem:need(m)-m.d};});
+  var months=[],idx=0;
+  for(var mo=0;mo<12;mo++){
+    var M={name:MONTHS[mo],fn:[],finish:[],touch:[]};
+    for(var h=0;h<2;h++){
+      var cap=S.mode==='alt'?(idx%2?4:3):Number(S.mode);idx++;
+      var F={cap:cap,blocks:[],free:0};
+      while(cap>0&&q.length){
+        var t=Math.min(cap,q[0].rem);
+        F.blocks.push({m:q[0].m,t:t});
+        if(M.touch.indexOf(q[0].m)<0)M.touch.push(q[0].m);
+        q[0].rem-=t;cap-=t;
+        if(q[0].rem===0){M.finish.push(q[0].m);q.shift();}
+      }
+      F.free=cap;M.fn.push(F);
+    }
+    months.push(M);
+  }
+  return {months:months,left:q};
+}
+
+function render(){
+  var sc=schedule(),total=0,done=0;
+  S.models.forEach(function(m){total+=need(m);done+=Math.min(m.d,need(m));});
+  var remaining=total-done,fin=null;
+  sc.months.forEach(function(M,i){if(remaining>0&&M.finish.length&&sc.left.length===0)fin=i;});
+  var lastBusy=-1;sc.months.forEach(function(M,i){if(M.fn.some(function(f){return f.blocks.length;}))lastBusy=i;});
+  $('stats').innerHTML=
+   '<div class="card"><b>'+S.models.filter(function(m){return m.d>=need(m);}).length+' / '+S.models.length+'</b>models finished</div>'+
+   '<div class="card"><b>'+remaining+'</b>sessions left in backlog</div>'+
+   '<div class="card"><b>'+(remaining===0?'Done!':(sc.left.length?'After 2027':MONTHS[lastBusy]))+'</b>backlog finished</div>'+
+   '<div class="card"><b>'+sc.months.reduce(function(a,M){return a+M.fn.reduce(function(b,f){return b+f.free;},0);},0)+'</b>spare sessions in 2027</div>';
+  $('mode').value=S.mode;
+
+  $('list').innerHTML=S.models.map(function(m,i){
+    var n=need(m),pct=Math.min(100,m.d/n*100),ok=m.d>=n;
+    return '<div class="m"><div><span class="code">'+m.c+'</span><span class="'+(ok?'done':'')+'">'+esc(m.n)+'</span>'+
+     '<div class="bar"><i style="width:'+pct+'%"></i></div><small class="mu">'+Math.min(m.d,n)+' / '+n+' sessions</small></div>'+
+     '<div class="row"><button data-a="dn" data-i="'+i+'" title="Undo a session">−</button><button class="p" data-a="up" data-i="'+i+'" title="Log a session done">+ session</button></div>'+
+     '<div class="row"><button data-a="mu" data-i="'+i+'" title="Move earlier">↑</button><button data-a="md" data-i="'+i+'" title="Move later">↓</button><button data-a="rm" data-i="'+i+'" title="Remove">✕</button></div></div>';
+  }).join('')||'<span class="mu">Queue is empty.</span>';
+
+  $('warn').innerHTML=sc.left.length?'<div class="warn">Not everything fits in 2027: '+sc.left.map(function(x){return esc(x.m.n);}).join(', ')+' would spill into 2028. Try 4 sessions per fortnight or reorder.</div>':'';
+
+  $('cal').innerHTML=sc.months.map(function(M){
+    var goal=M.finish.length?'🎯 Finish: '+M.finish.map(function(m){return esc(m.n);}).join(', '):(M.touch.length?'🎯 Progress on '+esc(M.touch[0].n):'Free month: room for new purchases');
+    return '<div class="card mon"><h3>'+M.name+'</h3><div class="goal">'+goal+'</div>'+
+     M.fn.map(function(F,k){
+       var b=F.blocks.map(function(x){return '<span class="chip"><b>'+x.m.c+'</b> '+esc(x.m.n)+' ×'+x.t+'</span>';}).join('');
+       return '<div class="fn"><small>'+(k?'Second':'First')+' fortnight · '+F.cap+' sessions</small>'+(b||'<span class="free">All free</span>')+(F.free&&b?'<span class="free"> +'+F.free+' spare</span>':'')+'</div>';
+     }).join('')+'</div>';
+  }).join('');
+  save();
+}
+
+$('list').onclick=function(e){
+  var b=e.target.closest('button');if(!b)return;
+  var i=+b.dataset.i,a=b.dataset.a,L=S.models;
+  if(a==='up')L[i].d=Math.min(L[i].d+1,need(L[i]));
+  if(a==='dn')L[i].d=Math.max(L[i].d-1,0);
+  if(a==='mu'&&i>0){var t=L[i];L[i]=L[i-1];L[i-1]=t;}
+  if(a==='md'&&i<L.length-1){var t2=L[i];L[i]=L[i+1];L[i+1]=t2;}
+  if(a==='rm'&&confirm('Remove '+L[i].n+'?'))L.splice(i,1);
+  render();
+};
+$('add').onclick=function(){
+  var n=$('nm').value.trim();if(!n){$('nm').focus();return;}
+  var m={id:S.nid++,n:n,c:$('cd').value,d:0};
+  if($('pos').value==='next'){var f=S.models.findIndex(function(x){return x.d<need(x);});S.models.splice(f<0?S.models.length:f,0,m);}
+  else S.models.push(m);
+  $('nm').value='';render();
+};
+$('mode').onchange=function(){S.mode=this.value;render();};
+$('reset').onclick=function(){if(confirm('Reset everything to the starting list?')){S=start();render();}};
+$('cd').innerHTML=Object.keys(CODES).map(function(k){return '<option value="'+k+'">'+k+' · '+CODES[k][0]+' ('+CODES[k][1]+')</option>';}).join('');
+$('exp').onclick=function(){
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));
+  a.download='painting-calendar-backup.json';document.body.appendChild(a);a.click();a.remove();
+};
+$('imp').onclick=function(){$('file').click();};
+$('file').onchange=function(){
+  var f=this.files[0];if(!f)return;
+  var r=new FileReader();
+  r.onload=function(){
+    try{var d=JSON.parse(r.result);
+      if(!d.models||!d.models.length)throw 0;
+      if(confirm('Replace your current data with this backup?')){S=d;render();}
+    }catch(e){alert('That file is not a valid backup.');}
+  };
+  r.readAsText(f);this.value='';
+};
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}
+render();
+</script>
+</body>
+</html>
