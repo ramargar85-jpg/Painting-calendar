@@ -55,12 +55,13 @@ details.pal summary{cursor:pointer;font-size:.85rem}
 .pk{display:flex;gap:8px;align-items:center;padding:4px 0}
 .pklist{max-height:220px;overflow-y:auto}
 [hidden]{display:none!important}
+.lg{font-weight:600}
 </style>
 </head>
 <body>
 <main>
 <section id="pg1">
-<h1>⚔️ Painting Calendar 2027</h1>
+<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h1 style="margin:.2em 0">⚔️ <span>Painting Calendar 2027</span></h1><select class="lg" aria-label="Language"><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option><option value="it">Italiano</option></select></div>
 <div class="mu">Set up how you paint and which paints you own, then head to the queue.</div>
 <p><button class="p big" data-go="queue">Go to painting queue and calendar →</button></p>
 
@@ -96,11 +97,11 @@ details.pal summary{cursor:pointer;font-size:.85rem}
 </div>
 <p class="row" style="margin-top:20px"><button id="reset">Reset to starting list</button></p>
 <p><button class="p big" data-go="queue">Go to painting queue and calendar →</button></p>
-<p class="mu" style="font-size:.75rem;text-align:center;margin-top:24px">Version 9 · pages and colours</p>
+<p class="mu" style="font-size:.75rem;text-align:center;margin-top:24px">Version 10 · languages</p>
 </section>
 
 <section id="pg2" hidden>
-<div class="row" style="justify-content:space-between"><h1 style="margin:.2em 0">Queue &amp; calendar</h1><button data-go="setup">← Setup</button></div>
+<div class="row" style="justify-content:space-between"><h1 style="margin:.2em 0">Queue &amp; calendar</h1><span class="row"><select class="lg" aria-label="Language"><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option><option value="it">Italiano</option></select><button data-go="setup">← Setup</button></span></div>
 <div class="stats" id="stats"></div>
 
 <h2>Queue (paint order)</h2>
@@ -147,6 +148,7 @@ function norm(){
   delete S.per;delete S.mode;if(!S.len)S.len=2;
   S.hrs=S.hrs||{};Object.keys(CODES).forEach(function(k){if(!S.hrs[k])S.hrs[k]=CODES[k][1];});
   S.models.forEach(function(m){if(m.dh===undefined){m.dh=(m.d||0)*2;delete m.d;}if(!m.p)m.p='M';});
+  if(['en','es','fr','it'].indexOf(S.lang)<0)S.lang='en';
   S.cols=S.cols||[];S.cid=S.cid||(S.cols.reduce(function(a,c){return Math.max(a,c.id);},0)+1);
   S.models.forEach(function(m){m.pal=(m.pal||[]).filter(function(id){return S.cols.some(function(c){return c.id===id;});}).slice(0,7);});
 }
@@ -155,6 +157,32 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 var ICONS={IS:'<g transform="translate(30,10)"><circle cx="20" cy="9" r="7.5"/><ellipse cx="8" cy="22" rx="6.5" ry="6"/><ellipse cx="32" cy="22" rx="6.5" ry="6"/><path d="M11 18H29L28 44H12Z"/><rect x="11" y="42" width="18" height="6"/><rect x="11.5" y="47" width="7.5" height="28"/><rect x="21" y="47" width="7.5" height="28"/><rect x="10" y="72" width="9.5" height="6" rx="1.5"/><rect x="20.5" y="72" width="9.5" height="6" rx="1.5"/><rect x="3" y="24" width="6" height="22" rx="3"/><rect x="31" y="24" width="6" height="22" rx="3"/><rect x="2" y="34" width="36" height="5" rx="1.5" transform="rotate(-12 20 36)"/></g>',BIS:'<g transform="translate(8,18) scale(.88)"><circle cx="20" cy="9" r="7.5"/><ellipse cx="8" cy="22" rx="6.5" ry="6"/><ellipse cx="32" cy="22" rx="6.5" ry="6"/><path d="M11 18H29L28 44H12Z"/><rect x="11" y="42" width="18" height="6"/><rect x="11.5" y="47" width="7.5" height="28"/><rect x="21" y="47" width="7.5" height="28"/><rect x="10" y="72" width="9.5" height="6" rx="1.5"/><rect x="20.5" y="72" width="9.5" height="6" rx="1.5"/><rect x="3" y="24" width="6" height="22" rx="3"/><rect x="31" y="24" width="6" height="22" rx="3"/><rect x="2" y="34" width="36" height="5" rx="1.5" transform="rotate(-12 20 36)"/></g><g transform="translate(52,14) scale(.88)"><circle cx="20" cy="9" r="7.5"/><ellipse cx="8" cy="22" rx="6.5" ry="6"/><ellipse cx="32" cy="22" rx="6.5" ry="6"/><path d="M11 18H29L28 44H12Z"/><rect x="11" y="42" width="18" height="6"/><rect x="11.5" y="47" width="7.5" height="28"/><rect x="21" y="47" width="7.5" height="28"/><rect x="10" y="72" width="9.5" height="6" rx="1.5"/><rect x="20.5" y="72" width="9.5" height="6" rx="1.5"/><rect x="3" y="24" width="6" height="22" rx="3"/><rect x="31" y="24" width="6" height="22" rx="3"/><rect x="2" y="34" width="36" height="5" rx="1.5" transform="rotate(-12 20 36)"/></g>',C:'<g transform="translate(34,10)"><circle cx="20" cy="9" r="7.5"/><ellipse cx="8" cy="22" rx="6.5" ry="6"/><ellipse cx="32" cy="22" rx="6.5" ry="6"/><path d="M11 18H29L28 44H12Z"/><rect x="11" y="42" width="18" height="6"/><rect x="11.5" y="47" width="7.5" height="28"/><rect x="21" y="47" width="7.5" height="28"/><rect x="10" y="72" width="9.5" height="6" rx="1.5"/><rect x="20.5" y="72" width="9.5" height="6" rx="1.5"/><rect x="3" y="24" width="6" height="22" rx="3"/><rect x="31" y="24" width="6" height="22" rx="3"/><path d="M14 18Q-6 32 -4 66L2 78Q6 52 12 44Z"/><rect x="35" y="-2" width="3.2" height="32"/><rect x="31.5" y="28" width="10" height="2.8"/><rect x="18" y="-1" width="4" height="6"/></g>',Mo:'<g transform="translate(4,16)"><circle cx="18" cy="62" r="13" fill="none" stroke="currentColor" stroke-width="5"/><circle cx="72" cy="62" r="13" fill="none" stroke="currentColor" stroke-width="5"/><path d="M22 60L28 46L50 40L72 44L80 52L70 56L56 54L34 58Z"/><path d="M8 52L28 46L30 53L12 58Z"/><line x1="70" y1="46" x2="74" y2="62" stroke="currentColor" stroke-width="4"/><path d="M32 26L44 22L50 40L34 44Z"/><circle cx="44" cy="24" r="6.5"/><circle cx="50" cy="14" r="6.5"/><line x1="46" y1="28" x2="68" y2="40" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><line x1="34" y1="42" x2="50" y2="50" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></g>',MV:'<g transform="translate(0,22)"><rect x="8" y="40" width="84" height="16" rx="8"/><path d="M12 42L22 28H78L90 42Z"/><path d="M34 28L40 14H64L70 28Z"/><rect x="66" y="17" width="28" height="4" rx="1"/><rect x="90" y="15" width="6" height="8"/></g>'};
 function tico(c){return '<svg class="ti" viewBox="0 0 100 100" aria-hidden="true">'+(ICONS[c]||'')+'</svg>';}
+var TR={es:{},fr:{},it:{}};
+(["Painting Calendar 2027|Calendario de pintura 2027|Calendrier de peinture 2027|Calendario di pittura 2027", "Set up how you paint and which paints you own, then head to the queue.|Configura cómo pintas y qué pinturas tienes, y luego ve a la cola.|Réglez votre rythme de peinture et les peintures que vous possédez, puis passez à la file.|Imposta come dipingi e quali colori possiedi, poi vai alla coda.", "Go to painting queue and calendar →|Ir a la cola de pintura y al calendario →|Aller à la file de peinture et au calendrier →|Vai alla coda di pittura e al calendario →", "Painting pace|Ritmo de pintura|Rythme de peinture|Ritmo di pittura", "I paint|Pinto|Je peins|Dipingo", "session(s) per|sesión(es) por|session(s) par|sessione/i per", "day|día|jour|giorno", "week|semana|semaine|settimana", "fortnight|quincena|quinzaine|quindicina", "month|mes|mois|mese", "Hours per session:|Horas por sesión:|Heures par session :|Ore per sessione:", "Hours needed per model type:|Horas necesarias por tipo de modelo:|Heures nécessaires par type de modèle :|Ore necessarie per tipo di modello:", "Defaults: IS 6 h · BIS 8 h · C 6 h · MV 8 h · Mo 6 h. Changing a type updates every model of that type. Longer sessions mean fewer sessions per model.|Por defecto: IS 6 h · BIS 8 h · C 6 h · MV 8 h · Mo 6 h. Cambiar un tipo actualiza todos los modelos de ese tipo. Sesiones más largas significan menos sesiones por modelo.|Par défaut : IS 6 h · BIS 8 h · C 6 h · MV 8 h · Mo 6 h. Modifier un type met à jour tous les modèles de ce type. Des sessions plus longues signifient moins de sessions par modèle.|Predefiniti: IS 6 h · BIS 8 h · C 6 h · MV 8 h · Mo 6 h. Modificare un tipo aggiorna tutti i modelli di quel tipo. Sessioni più lunghe significano meno sessioni per modello.", "Colour library|Biblioteca de colores|Bibliothèque de couleurs|Libreria dei colori", "Colour name (e.g. Macragge Blue)|Nombre del color (p. ej. Macragge Blue)|Nom de la couleur (p. ex. Macragge Blue)|Nome del colore (es. Macragge Blue)", "Approximate shade|Tono aproximado|Teinte approximative|Tonalità approssimativa", "Owned|Lo tengo|Possédée|Posseduto", "Want to buy|Quiero comprar|À acheter|Da comprare", "Add colour|Añadir color|Ajouter la couleur|Aggiungi colore", "Pick a close shade: tap a preset, or the square for the full picker. Screens never match a real paint exactly.|Elige un tono parecido: toca un color rápido o el cuadrado para el selector completo. Las pantallas nunca igualan exactamente una pintura real.|Choisissez une teinte proche : touchez une teinte rapide, ou le carré pour le sélecteur complet. Les écrans ne reproduisent jamais exactement une vraie peinture.|Scegli una tonalità vicina: tocca un colore rapido o il quadrato per il selettore completo. Gli schermi non riproducono mai esattamente un vero colore.", "Search library|Buscar en la biblioteca|Rechercher dans la bibliothèque|Cerca nella libreria", "Backup|Copia de seguridad|Sauvegarde|Backup", "Export backup|Exportar copia|Exporter la sauvegarde|Esporta backup", "Import backup|Importar copia|Importer une sauvegarde|Importa backup", "Saves your queue, progress and colour library to a file, so you can restore it on a new phone.|Guarda tu cola, tu progreso y tu biblioteca de colores en un archivo, para restaurarlos en un móvil nuevo.|Enregistre votre file, votre progression et votre bibliothèque de couleurs dans un fichier, pour les restaurer sur un nouveau téléphone.|Salva coda, progressi e libreria dei colori in un file, per ripristinarli su un nuovo telefono.", "Reset to starting list|Restablecer la lista inicial|Revenir à la liste de départ|Ripristina la lista iniziale", "Version 10 · languages|Versión 10 · idiomas|Version 10 · langues|Versione 10 · lingue", "Queue & calendar|Cola y calendario|File et calendrier|Coda e calendario", "← Setup|← Configuración|← Réglages|← Impostazioni", "Queue (paint order)|Cola (orden de pintura)|File (ordre de peinture)|Coda (ordine di pittura)", "Colours to buy|Colores por comprar|Couleurs à acheter|Colori da comprare", "Add a new model|Añadir un modelo nuevo|Ajouter un nouveau modèle|Aggiungi un nuovo modello", "Model / unit name|Nombre del modelo / unidad|Nom du modèle / de l’unité|Nome del modello / unità", "High priority|Prioridad alta|Priorité haute|Priorità alta", "Medium priority|Prioridad media|Priorité moyenne|Priorità media", "Low priority|Prioridad baja|Priorité basse|Priorità bassa", "Add to end of queue|Añadir al final de la cola|Ajouter à la fin de la file|Aggiungi in fondo alla coda", "Paint next|Pintar a continuación|Peindre ensuite|Dipingi come prossimo", "Add & reschedule|Añadir y reprogramar|Ajouter et replanifier|Aggiungi e ripianifica", "Calendar|Calendario|Calendrier|Calendario", "← Back to setup|← Volver a configuración|← Retour aux réglages|← Torna alle impostazioni", "Language|Idioma|Langue|Lingua", "models finished|modelos terminados|modèles terminés|modelli finiti", "sessions left|sesiones restantes|sessions restantes|sessioni rimaste", "Done!|¡Hecho!|Terminé !|Fatto!", "After 2027|Después de 2027|Après 2027|Dopo il 2027", "backlog finished|pendientes terminados|pile terminée|arretrato finito", "spare sessions in 2027|sesiones libres en 2027|sessions libres en 2027|sessioni libere nel 2027", "sessions per month|sesiones al mes|sessions par mois|sessioni al mese", "in 2027|en 2027|en 2027|nel 2027", "Undo a session|Deshacer una sesión|Annuler une session|Annulla una sessione", "Log a session done|Registrar una sesión hecha|Enregistrer une session terminée|Registra una sessione completata", "+ session|+ sesión|+ session|+ sessione", "Move earlier|Mover antes|Déplacer plus tôt|Sposta prima", "Move later|Mover después|Déplacer plus tard|Sposta dopo", "Remove|Eliminar|Supprimer|Rimuovi", "Queue is empty.|La cola está vacía.|La file est vide.|La coda è vuota.", "to buy|por comprar|à acheter|da comprare", "Add colours to your library in Setup first.|Primero añade colores a tu biblioteca en Configuración.|Ajoutez d’abord des couleurs à votre bibliothèque dans Réglages.|Aggiungi prima i colori alla libreria nelle Impostazioni.", "Colour palette|Paleta de colores|Palette de couleurs|Palette di colori", "For:|Para:|Pour :|Per:", "Got it|Ya lo tengo|Je l’ai|Ce l’ho", "Nothing to buy yet. Colours marked Want to buy show up here once you add them to a model palette.|Aún no hay nada que comprar. Los colores marcados como «Quiero comprar» aparecen aquí cuando los añades a la paleta de un modelo.|Rien à acheter pour l’instant. Les couleurs marquées « À acheter » apparaissent ici dès que vous les ajoutez à la palette d’un modèle.|Ancora niente da comprare. I colori segnati «Da comprare» compaiono qui quando li aggiungi alla palette di un modello.", "colours|colores|couleurs|colori", "Shade of|Tono de|Teinte de|Tonalità di", "Delete|Borrar|Supprimer|Elimina", "No match.|Sin resultados.|Aucun résultat.|Nessun risultato.", "No colours yet. Add your first one above.|Aún no hay colores. Añade el primero arriba.|Aucune couleur pour l’instant. Ajoutez la première ci-dessus.|Ancora nessun colore. Aggiungi il primo qui sopra.", "Not everything fits in 2027:|No todo cabe en 2027:|Tout ne tient pas dans 2027 :|Non tutto entra nel 2027:", "would spill into 2028. Try more or longer sessions, or reorder the queue.|pasaría a 2028. Prueba con más sesiones o más largas, o reordena la cola.|déborderait sur 2028. Essayez plus de sessions ou des sessions plus longues, ou réorganisez la file.|slitterebbe al 2028. Prova con più sessioni o più lunghe, o riordina la coda.", "Finish:|Terminar:|Terminer :|Finire:", "Progress on|Avanzar en|Avancer sur|Avanzare su", "Free month: room for new purchases|Mes libre: hueco para nuevas compras|Mois libre : de la place pour de nouveaux achats|Mese libero: spazio per nuovi acquisti", "No sessions this month|Sin sesiones este mes|Aucune session ce mois-ci|Nessuna sessione questo mese", "No sessions|Sin sesiones|Aucune session|Nessuna sessione", "All free|Todo libre|Tout libre|Tutto libero", "spare|libres|libres|libere", "session|sesión|session|sessione", "sessions|sesiones|sessions|sessioni", "Remove {n}?|¿Eliminar {n}?|Supprimer {n} ?|Rimuovere {n}?", "Delete {n}?|¿Borrar {n}?|Supprimer {n} ?|Eliminare {n}?", "It is used on {k} model(s) and will be removed from their palettes.|Se usa en {k} modelo(s) y se quitará de sus paletas.|Elle est utilisée sur {k} modèle(s) et sera retirée de leurs palettes.|È usato su {k} modello/i e verrà rimosso dalle loro palette.", "Reset everything, including your colour library, to the starting list?|¿Restablecer todo, incluida tu biblioteca de colores, a la lista inicial?|Tout réinitialiser, y compris votre bibliothèque de couleurs, à la liste de départ ?|Ripristinare tutto, compresa la libreria dei colori, alla lista iniziale?", "Replace your current data with this backup?|¿Reemplazar tus datos actuales con esta copia?|Remplacer vos données actuelles par cette sauvegarde ?|Sostituire i dati attuali con questo backup?", "That file is not a valid backup.|Ese archivo no es una copia válida.|Ce fichier n’est pas une sauvegarde valide.|Quel file non è un backup valido.", "January|Enero|Janvier|Gennaio", "February|Febrero|Février|Febbraio", "March|Marzo|Mars|Marzo", "April|Abril|Avril|Aprile", "May|Mayo|Mai|Maggio", "June|Junio|Juin|Giugno", "July|Julio|Juillet|Luglio", "August|Agosto|Août|Agosto", "September|Septiembre|Septembre|Settembre", "October|Octubre|Octobre|Ottobre", "November|Noviembre|Novembre|Novembre", "December|Diciembre|Décembre|Dicembre", "Infantry squad 3–5|Escuadra de infantería 3–5|Escouade d’infanterie 3–5|Squadra di fanteria 3–5", "Infantry squad 10|Escuadra de infantería 10|Escouade d’infanterie 10|Squadra di fanteria 10", "Character|Personaje|Personnage|Personaggio", "Monster / vehicle|Monstruo / vehículo|Monstre / véhicule|Mostro / veicolo", "Mounted|Montado|Monté|Montato"]).forEach(function(r){var p=r.split('|');TR.es[p[0]]=p[1];TR.fr[p[0]]=p[2];TR.it[p[0]]=p[3];});
+function t(k,v){var d=TR[S.lang],r=(d&&d[k])||k;if(v)for(var x in v)r=r.replace('{'+x+'}',v[x]);return r;}
+function applyLang(){
+  document.documentElement.lang=S.lang;document.title=t('Painting Calendar 2027');
+  var skip='#list,#shop,#lib,#cal,#warn,#stats,#fres,#ccount,#cd';
+  var w=document.createTreeWalker(document.body,4,null),n,nodes=[];
+  while((n=w.nextNode()))nodes.push(n);
+  nodes.forEach(function(n){
+    var p=n.parentNode;if(!p||p.nodeName==='SCRIPT'||(p.closest&&p.closest(skip)))return;
+    if(n._en===undefined)n._en=n.nodeValue;
+    var m=/^(\s*)([\s\S]*?)(\s*)$/.exec(n._en);
+    if(m[2])n.nodeValue=m[1]+t(m[2])+m[3];
+  });
+  document.querySelectorAll('[placeholder],[aria-label]').forEach(function(el){
+    if(el.closest(skip))return;
+    ['placeholder','aria-label'].forEach(function(a){
+      if(el.hasAttribute(a)){if(el['_en_'+a]===undefined)el['_en_'+a]=el.getAttribute(a);el.setAttribute(a,t(el['_en_'+a]));}
+    });
+  });
+  var cv=$('cd').value;
+  $('cd').innerHTML=Object.keys(CODES).map(function(k){return '<option value="'+k+'">'+k+' · '+t(CODES[k][0])+'</option>';}).join('');
+  $('cd').value=cv||'IS';
+  Object.keys(CODES).forEach(function(k){var e=$('h_'+k);if(e&&e.parentNode)e.parentNode.title=t(CODES[k][0]);});
+  document.querySelectorAll('.lg').forEach(function(e){e.value=S.lang;});
+}
 function need(m){return S.hrs[m.c];}
 var OPEN={};
 var PRESETS=['#c0392b','#e67e22','#f1c40f','#27ae60','#16a085','#2980b9','#1d3461','#8e44ad','#8b5a2b','#7f8c8d','#ecf0f1','#111111'];
@@ -165,20 +193,20 @@ function palHTML(m){
   var dots=p.map(function(c){return '<span class="sw s" style="background:'+c.h+'"></span>';}).join('');
   var body=S.cols.length?S.cols.map(function(c){
     var on=m.pal.indexOf(c.id)>=0;
-    return '<label class="pk"><input type="checkbox" class="pkc" data-id="'+m.id+'" data-c="'+c.id+'"'+(on?' checked':'')+((!on&&m.pal.length>=7)?' disabled':'')+'><span class="sw" style="background:'+c.h+'"></span><span class="nm">'+esc(c.n)+'</span>'+(c.o?'':'<span class="tag">to buy</span>')+'</label>';
-  }).join(''):'<span class="mu">Add colours to your library in Setup first.</span>';
-  return '<details class="pal" data-id="'+m.id+'"'+(OPEN[m.id]?' open':'')+'><summary>Colour palette · '+p.length+'/7'+(buy?' · '+buy+' to buy':'')+' '+dots+'</summary><div class="pklist">'+body+'</div></details>';
+    return '<label class="pk"><input type="checkbox" class="pkc" data-id="'+m.id+'" data-c="'+c.id+'"'+(on?' checked':'')+((!on&&m.pal.length>=7)?' disabled':'')+'><span class="sw" style="background:'+c.h+'"></span><span class="nm">'+esc(c.n)+'</span>'+(c.o?'':'<span class="tag">'+t('to buy')+'</span>')+'</label>';
+  }).join(''):'<span class="mu">'+t('Add colours to your library in Setup first.')+'</span>';
+  return '<details class="pal" data-id="'+m.id+'"'+(OPEN[m.id]?' open':'')+'><summary>'+t('Colour palette')+' · '+p.length+'/7'+(buy?' · '+buy+' '+t('to buy'):'')+' '+dots+'</summary><div class="pklist">'+body+'</div></details>';
 }
 function shopHTML(){
   var by={},order=[];
   ordered().forEach(function(m){if(m.dh>=need(m))return;palOf(m).forEach(function(c){if(c.o)return;if(!by[c.id]){by[c.id]=[];order.push(c);}by[c.id].push(m.n);});});
-  return order.length?order.map(function(c){return '<div class="lc"><span class="sw" style="background:'+c.h+'"></span><span class="nm"><b>'+esc(c.n)+'</b><br><small class="mu">For: '+esc(by[c.id].join(', '))+'</small></span><button data-buy="'+c.id+'">Got it</button></div>';}).join(''):'<span class="mu">Nothing to buy yet. Colours marked Want to buy show up here once you add them to a model palette.</span>';
+  return order.length?order.map(function(c){return '<div class="lc"><span class="sw" style="background:'+c.h+'"></span><span class="nm"><b>'+esc(c.n)+'</b><br><small class="mu">'+t('For:')+' '+esc(by[c.id].join(', '))+'</small></span><button data-buy="'+c.id+'">'+t('Got it')+'</button></div>';}).join(''):'<span class="mu">'+t('Nothing to buy yet. Colours marked Want to buy show up here once you add them to a model palette.')+'</span>';
 }
 function renderLib(){
   var q=($('cq').value||'').toLowerCase();
   var L=S.cols.filter(function(c){return c.n.toLowerCase().indexOf(q)>=0;});
-  $('ccount').textContent=S.cols.length+' colours · '+S.cols.filter(function(c){return !c.o;}).length+' to buy';
-  $('lib').innerHTML=L.map(function(c){return '<div class="lc"><input type="color" value="'+c.h+'" data-c="'+c.id+'" aria-label="Shade of '+esc(c.n)+'"><span class="nm">'+esc(c.n)+'</span><select data-o="'+c.id+'"><option value="1"'+(c.o?' selected':'')+'>Owned</option><option value="0"'+(c.o?'':' selected')+'>Want to buy</option></select><button data-del="'+c.id+'" title="Delete">✕</button></div>';}).join('')||'<span class="mu">'+(S.cols.length?'No match.':'No colours yet. Add your first one above.')+'</span>';
+  $('ccount').textContent=S.cols.length+' '+t('colours')+' · '+S.cols.filter(function(c){return !c.o;}).length+' '+t('to buy');
+  $('lib').innerHTML=L.map(function(c){return '<div class="lc"><input type="color" value="'+c.h+'" data-c="'+c.id+'" aria-label="'+t('Shade of')+' '+esc(c.n)+'"><span class="nm">'+esc(c.n)+'</span><select data-o="'+c.id+'"><option value="1"'+(c.o?' selected':'')+'>'+t('Owned')+'</option><option value="0"'+(c.o?'':' selected')+'>'+t('Want to buy')+'</option></select><button data-del="'+c.id+'" title="'+t('Delete')+'">✕</button></div>';}).join('')||'<span class="mu">'+(S.cols.length?t('No match.'):t('No colours yet. Add your first one above.'))+'</span>';
 }
 var PR=[['H','High priority'],['M','Medium priority'],['L','Low priority']];
 var UNITS={day:1,week:7,fortnight:14};
@@ -225,33 +253,34 @@ function render(){
   sc.months.forEach(function(M,i){if(remaining>0&&M.finish.length&&sc.left.length===0)fin=i;});
   var lastBusy=-1;sc.months.forEach(function(M,i){if(M.fn.some(function(f){return f.blocks.length;}))lastBusy=i;});
   $('stats').innerHTML=
-   '<div class="card"><b>'+S.models.filter(function(m){return m.dh>=need(m);}).length+' / '+S.models.length+'</b>models finished</div>'+
-   '<div class="card"><b>'+remaining+'</b>sessions left ('+fmtH(remH)+')</div>'+
-   '<div class="card"><b>'+(remaining===0?'Done!':(sc.left.length?'After 2027':MONTHS[lastBusy]))+'</b>backlog finished</div>'+
-   '<div class="card"><b>'+sc.months.reduce(function(a,M){return a+M.fn.reduce(function(b,f){return b+f.free;},0);},0)+'</b>spare sessions in 2027</div>';
+   '<div class="card"><b>'+S.models.filter(function(m){return m.dh>=need(m);}).length+' / '+S.models.length+'</b>'+t('models finished')+'</div>'+
+   '<div class="card"><b>'+remaining+'</b>'+t('sessions left')+' ('+fmtH(remH)+')</div>'+
+   '<div class="card"><b>'+(remaining===0?t('Done!'):(sc.left.length?t('After 2027'):t(MONTHS[lastBusy])))+'</b>'+t('backlog finished')+'</div>'+
+   '<div class="card"><b>'+sc.months.reduce(function(a,M){return a+M.fn.reduce(function(b,f){return b+f.free;},0);},0)+'</b>'+t('spare sessions in 2027')+'</div>';
   var capsNow=monthCaps(),tot=capsNow.reduce(function(a,b){return a+b;},0);
   $('fn').value=S.freq.n;$('fu').value=S.freq.unit;
-  $('fres').textContent='≈ '+(Math.round(tot/12*10)/10)+' sessions per month · '+tot+' in 2027';$('len').value=S.len;Object.keys(CODES).forEach(function(k){$('h_'+k).value=S.hrs[k];});
+  $('fres').textContent='≈ '+(Math.round(tot/12*10)/10)+' '+t('sessions per month')+' · '+tot+' '+t('in 2027');$('len').value=S.len;Object.keys(CODES).forEach(function(k){$('h_'+k).value=S.hrs[k];});
 
   $('list').innerHTML=ordered().map(function(m){
     var n=need(m),pct=Math.min(100,m.dh/n*100),ok=m.dh>=n;
     return '<div class="m"><div>'+tico(m.c)+'<span class="code">'+m.c+'</span><span class="'+(ok?'done':'')+'">'+esc(m.n)+'</span>'+
-     '<div class="bar"><i style="width:'+pct+'%"></i></div><small class="mu">'+fmtH(Math.min(m.dh,n))+' / '+fmtH(n)+' · '+remS(m)+' sessions left</small><select class="pr" data-id="'+m.id+'">'+PR.map(function(o){return '<option value="'+o[0]+'"'+(m.p===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></div>'+
-     '<div class="row"><button data-a="dn" data-id="'+m.id+'" title="Undo a session">−</button><button class="p" data-a="up" data-id="'+m.id+'" title="Log a session done">+ session</button></div>'+
-     '<div class="row"><button data-a="mu" data-id="'+m.id+'" title="Move earlier">↑</button><button data-a="md" data-id="'+m.id+'" title="Move later">↓</button><button data-a="rm" data-id="'+m.id+'" title="Remove">✕</button></div>'+palHTML(m)+'</div>';
-  }).join('')||'<span class="mu">Queue is empty.</span>';
+     '<div class="bar"><i style="width:'+pct+'%"></i></div><small class="mu">'+fmtH(Math.min(m.dh,n))+' / '+fmtH(n)+' · '+remS(m)+' '+t('sessions left')+'</small><select class="pr" data-id="'+m.id+'">'+PR.map(function(o){return '<option value="'+o[0]+'"'+(m.p===o[0]?' selected':'')+'>'+t(o[1])+'</option>';}).join('')+'</select></div>'+
+     '<div class="row"><button data-a="dn" data-id="'+m.id+'" title="'+t('Undo a session')+'">−</button><button class="p" data-a="up" data-id="'+m.id+'" title="'+t('Log a session done')+'">'+t('+ session')+'</button></div>'+
+     '<div class="row"><button data-a="mu" data-id="'+m.id+'" title="'+t('Move earlier')+'">↑</button><button data-a="md" data-id="'+m.id+'" title="'+t('Move later')+'">↓</button><button data-a="rm" data-id="'+m.id+'" title="'+t('Remove')+'">✕</button></div>'+palHTML(m)+'</div>';
+  }).join('')||'<span class="mu">'+t('Queue is empty.')+'</span>';
 
   $('shop').innerHTML=shopHTML();renderLib();
-  $('warn').innerHTML=sc.left.length?'<div class="warn">Not everything fits in 2027: '+sc.left.map(function(x){return esc(x.m.n);}).join(', ')+' would spill into 2028. Try more or longer sessions, or reorder the queue.</div>':'';
+  $('warn').innerHTML=sc.left.length?'<div class="warn">'+t('Not everything fits in 2027:')+' '+sc.left.map(function(x){return esc(x.m.n);}).join(', ')+' '+t('would spill into 2028. Try more or longer sessions, or reorder the queue.')+'</div>':'';
 
   $('cal').innerHTML=sc.months.map(function(M){
-    var goal=M.finish.length?'🎯 Finish: '+M.finish.map(function(m){return esc(m.n);}).join(', '):(M.touch.length?'🎯 Progress on '+esc(M.touch[0].n):(M.fn[0].cap?'Free month: room for new purchases':'No sessions this month'));
-    return '<div class="card mon"><h3>'+M.name+'</h3><div class="goal">'+goal+'</div>'+
+    var goal=M.finish.length?'🎯 '+t('Finish:')+' '+M.finish.map(function(m){return esc(m.n);}).join(', '):(M.touch.length?'🎯 '+t('Progress on')+' '+esc(M.touch[0].n):(M.fn[0].cap?t('Free month: room for new purchases'):t('No sessions this month')));
+    return '<div class="card mon"><h3>'+t(M.name)+'</h3><div class="goal">'+goal+'</div>'+
      M.fn.map(function(F,k){
        var b=F.blocks.map(function(x){return '<span class="chip"><b>'+x.m.c+'</b> '+esc(x.m.n)+' ×'+x.t+'</span>';}).join('');
-       return '<div class="fn"><small>'+(F.cap?F.cap+' session'+(F.cap===1?'':'s')+' × '+fmtH(S.len)+' = '+fmtH(F.cap*S.len):'No sessions')+'</small>'+(b||'<span class="free">All free</span>')+(F.free&&b?'<span class="free"> +'+F.free+' spare</span>':'')+'</div>';
+       return '<div class="fn"><small>'+(F.cap?F.cap+' '+t(F.cap===1?'session':'sessions')+' × '+fmtH(S.len)+' = '+fmtH(F.cap*S.len):t('No sessions'))+'</small>'+(b||'<span class="free">'+t('All free')+'</span>')+(F.free&&b?'<span class="free"> +'+F.free+' '+t('spare')+'</span>':'')+'</div>';
      }).join('')+'</div>';
   }).join('');
+  applyLang();
   save();
 }
 
@@ -260,8 +289,8 @@ $('list').onclick=function(e){
   var id=+b.dataset.id,a=b.dataset.a,L=S.models,i=L.findIndex(function(x){return x.id===id;});if(i<0)return;
   if(a==='up')L[i].dh=Math.min(L[i].dh+S.len,need(L[i]));
   if(a==='dn')L[i].dh=Math.max(L[i].dh-S.len,0);
-  if(a==='mu'||a==='md'){var d=a==='mu'?-1:1,j=i+d;while(j>=0&&j<L.length&&L[j].p!==L[i].p)j+=d;if(j>=0&&j<L.length){var t=L[i];L[i]=L[j];L[j]=t;}}
-  if(a==='rm'&&confirm('Remove '+L[i].n+'?'))L.splice(i,1);
+  if(a==='mu'||a==='md'){var d=a==='mu'?-1:1,j=i+d;while(j>=0&&j<L.length&&L[j].p!==L[i].p)j+=d;if(j>=0&&j<L.length){var tmp=L[i];L[i]=L[j];L[j]=tmp;}}
+  if(a==='rm'&&confirm(t('Remove {n}?',{n:L[i].n})))L.splice(i,1);
   render();
 };
 $('list').onchange=function(e){
@@ -286,7 +315,7 @@ $('add').onclick=function(){
 $('fn').onchange=function(){S.freq.n=+this.value;render();};
 $('fu').onchange=function(){S.freq.unit=this.value;render();};
 $('len').onchange=function(){S.len=+this.value;render();};
-$('reset').onclick=function(){if(confirm('Reset everything, including your colour library, to the starting list?')){S=start();norm();render();}};
+$('reset').onclick=function(){if(confirm(t('Reset everything, including your colour library, to the starting list?'))){S=start();norm();render();}};
 $('fn').innerHTML=[1,2,3,4,5,6,7,8,9,10].map(function(n){return '<option value="'+n+'">'+n+'</option>';}).join('');
 $('len').innerHTML=[0.5,1,1.5,2,2.5,3].map(function(h){return '<option value="'+h+'">'+fmtH(h)+'</option>';}).join('');
 $('hrs').innerHTML=Object.keys(CODES).map(function(k){return '<label title="'+CODES[k][0]+'">'+k+' <select id="h_'+k+'" data-k="'+k+'">'+[1,2,3,4,5,6,7,8,9,10].map(function(n){return '<option value="'+n+'">'+n+' h</option>';}).join('')+'</select></label>';}).join('');
@@ -303,8 +332,8 @@ $('file').onchange=function(){
   r.onload=function(){
     try{var d=JSON.parse(r.result);
       if(!d.models||!d.models.length)throw 0;
-      if(confirm('Replace your current data with this backup?')){S=d;norm();render();}
-    }catch(e){alert('That file is not a valid backup.');}
+      if(confirm(t('Replace your current data with this backup?'))){S=d;norm();render();}
+    }catch(e){alert(t('That file is not a valid backup.'));}
   };
   r.readAsText(f);this.value='';
 };
@@ -319,7 +348,7 @@ $('lib').onclick=function(e){
   var b=e.target.closest('button');if(!b||!b.dataset.del)return;
   var id=+b.dataset.del,c=colById(id);if(!c)return;
   var used=S.models.filter(function(m){return m.pal.indexOf(id)>=0;}).length;
-  if(!confirm('Delete '+c.n+'?'+(used?' It is used on '+used+' model(s) and will be removed from their palettes.':'')))return;
+  if(!confirm(t('Delete {n}?',{n:c.n})+(used?' '+t('It is used on {k} model(s) and will be removed from their palettes.',{k:used}):'')))return;
   S.cols=S.cols.filter(function(x){return x.id!==id;});
   S.models.forEach(function(m){m.pal=m.pal.filter(function(x){return x!==id;});});
   render();
@@ -335,6 +364,7 @@ $('cq').oninput=renderLib;
 function show(){var q=location.hash==='#queue';$('pg1').hidden=q;$('pg2').hidden=!q;window.scrollTo(0,0);}
 window.addEventListener('hashchange',show);show();
 document.addEventListener('click',function(e){var g=e.target.closest('[data-go]');if(g)location.hash=g.dataset.go;});
+document.querySelectorAll('.lg').forEach(function(e){e.onchange=function(){S.lang=this.value;render();};});
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}
 render();
 </script>
