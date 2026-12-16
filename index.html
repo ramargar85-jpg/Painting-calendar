@@ -40,16 +40,32 @@ button.p{background:var(--ac);color:var(--onac);border-color:var(--ac)}
 .done{opacity:.55;text-decoration:line-through}
 .pr{margin-top:6px;font-size:.8rem}
 .hrs{width:100%}
+.big{width:100%;padding:12px;font-weight:600;font-size:1rem}
+input[type=color]{width:38px;height:34px;padding:2px;cursor:pointer}
+.sw{width:22px;height:22px;border-radius:50%;border:1px solid var(--bd);display:inline-block;vertical-align:middle;flex:none}
+.sw.s{width:14px;height:14px;margin-left:3px}
+.pre{width:28px;height:28px;border-radius:50%;padding:0;border:1px solid var(--bd)}
+.lib{max-height:340px;overflow-y:auto;margin-top:6px}
+.lc{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--bd)}
+.lc input[type=color]{width:34px;height:30px}
+.nm{flex:1;min-width:0}
+.tag{font-size:.7rem;font-weight:700;border-radius:5px;padding:1px 6px;background:var(--gold);color:#0f1b36}
+details.pal{grid-column:1/-1;border-top:1px dashed var(--bd);padding-top:6px}
+details.pal summary{cursor:pointer;font-size:.85rem}
+.pk{display:flex;gap:8px;align-items:center;padding:4px 0}
+.pklist{max-height:220px;overflow-y:auto}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
 <main>
+<section id="pg1">
 <h1>⚔️ Painting Calendar 2027</h1>
-<div class="mu">Choose how often you paint and each month gets its share of sessions. The queue fills them in order (high priority first), so change priorities, reorder or add models and the whole year reshuffles.</div>
+<div class="mu">Set up how you paint and which paints you own, then head to the queue.</div>
+<p><button class="p big" data-go="queue">Go to painting queue and calendar →</button></p>
 
-<div class="stats" id="stats"></div>
-
-<div class="row card" style="margin-bottom:8px">
+<h2>Painting pace</h2>
+<div class="row card">
   <label>I paint <select id="fn"></select> session(s) per <select id="fu"><option value="day">day</option><option value="week">week</option><option value="fortnight">fortnight</option><option value="month">month</option></select></label>
   <b id="fres"></b>
   <label>Hours per session: <select id="len"></select></label>
@@ -57,8 +73,41 @@ button.p{background:var(--ac);color:var(--onac);border-color:var(--ac)}
   <span class="mu">Defaults: IS 6 h · BIS 8 h · C 6 h · MV 8 h · Mo 6 h. Changing a type updates every model of that type. Longer sessions mean fewer sessions per model.</span>
 </div>
 
+<h2>Colour library</h2>
+<div class="card">
+  <div class="row">
+    <input id="cn" placeholder="Colour name (e.g. Macragge Blue)" style="flex:1;min-width:150px">
+    <input type="color" id="cc" value="#2980b9" aria-label="Approximate shade">
+    <select id="co"><option value="1">Owned</option><option value="0">Want to buy</option></select>
+    <button class="p" id="cadd">Add colour</button>
+  </div>
+  <div class="row" id="presets" style="margin:8px 0"></div>
+  <div class="mu" style="font-size:.8rem">Pick a close shade: tap a preset, or the square for the full picker. Screens never match a real paint exactly.</div>
+  <div class="row" style="margin-top:8px"><input id="cq" placeholder="Search library" style="flex:1"><span class="mu" id="ccount"></span></div>
+  <div id="lib" class="lib"></div>
+</div>
+
+<h2>Backup</h2>
+<div class="card row">
+  <button id="exp">Export backup</button>
+  <button id="imp">Import backup</button>
+  <input type="file" id="file" accept="application/json,.json" hidden>
+  <span class="mu">Saves your queue, progress and colour library to a file, so you can restore it on a new phone.</span>
+</div>
+<p class="row" style="margin-top:20px"><button id="reset">Reset to starting list</button></p>
+<p><button class="p big" data-go="queue">Go to painting queue and calendar →</button></p>
+<p class="mu" style="font-size:.75rem;text-align:center;margin-top:24px">Version 9 · pages and colours</p>
+</section>
+
+<section id="pg2" hidden>
+<div class="row" style="justify-content:space-between"><h1 style="margin:.2em 0">Queue &amp; calendar</h1><button data-go="setup">← Setup</button></div>
+<div class="stats" id="stats"></div>
+
 <h2>Queue (paint order)</h2>
 <div class="card" id="list"></div>
+
+<h2>Colours to buy</h2>
+<div class="card" id="shop"></div>
 
 <h2>Add a new model</h2>
 <div class="card row">
@@ -72,16 +121,8 @@ button.p{background:var(--ac);color:var(--onac);border-color:var(--ac)}
 <h2>Calendar</h2>
 <div id="warn"></div>
 <div class="cal" id="cal"></div>
-
-<h2>Backup</h2>
-<div class="card row">
-  <button id="exp">Export backup</button>
-  <button id="imp">Import backup</button>
-  <input type="file" id="file" accept="application/json,.json" hidden>
-  <span class="mu">Saves your queue and progress to a file, so you can restore it on a new phone.</span>
-</div>
-<p class="row" style="margin-top:20px"><button id="reset">Reset to starting list</button></p>
-<p class="mu" style="font-size:.75rem;text-align:center;margin-top:24px">Version 8 · type icons</p>
+<p><button data-go="setup" class="big">← Back to setup</button></p>
+</section>
 </main>
 <script>
 var CODES={IS:['Infantry squad 3–5',6],BIS:['Infantry squad 10',8],C:['Character',6],MV:['Monster / vehicle',8],Mo:['Mounted',6]}; // hours of work per model (original estimates at 2 h per session)
@@ -106,6 +147,8 @@ function norm(){
   delete S.per;delete S.mode;if(!S.len)S.len=2;
   S.hrs=S.hrs||{};Object.keys(CODES).forEach(function(k){if(!S.hrs[k])S.hrs[k]=CODES[k][1];});
   S.models.forEach(function(m){if(m.dh===undefined){m.dh=(m.d||0)*2;delete m.d;}if(!m.p)m.p='M';});
+  S.cols=S.cols||[];S.cid=S.cid||(S.cols.reduce(function(a,c){return Math.max(a,c.id);},0)+1);
+  S.models.forEach(function(m){m.pal=(m.pal||[]).filter(function(id){return S.cols.some(function(c){return c.id===id;});}).slice(0,7);});
 }
 norm();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
@@ -113,6 +156,30 @@ function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp
 var ICONS={IS:'<g transform="translate(30,10)"><circle cx="20" cy="9" r="7.5"/><ellipse cx="8" cy="22" rx="6.5" ry="6"/><ellipse cx="32" cy="22" rx="6.5" ry="6"/><path d="M11 18H29L28 44H12Z"/><rect x="11" y="42" width="18" height="6"/><rect x="11.5" y="47" width="7.5" height="28"/><rect x="21" y="47" width="7.5" height="28"/><rect x="10" y="72" width="9.5" height="6" rx="1.5"/><rect x="20.5" y="72" width="9.5" height="6" rx="1.5"/><rect x="3" y="24" width="6" height="22" rx="3"/><rect x="31" y="24" width="6" height="22" rx="3"/><rect x="2" y="34" width="36" height="5" rx="1.5" transform="rotate(-12 20 36)"/></g>',BIS:'<g transform="translate(8,18) scale(.88)"><circle cx="20" cy="9" r="7.5"/><ellipse cx="8" cy="22" rx="6.5" ry="6"/><ellipse cx="32" cy="22" rx="6.5" ry="6"/><path d="M11 18H29L28 44H12Z"/><rect x="11" y="42" width="18" height="6"/><rect x="11.5" y="47" width="7.5" height="28"/><rect x="21" y="47" width="7.5" height="28"/><rect x="10" y="72" width="9.5" height="6" rx="1.5"/><rect x="20.5" y="72" width="9.5" height="6" rx="1.5"/><rect x="3" y="24" width="6" height="22" rx="3"/><rect x="31" y="24" width="6" height="22" rx="3"/><rect x="2" y="34" width="36" height="5" rx="1.5" transform="rotate(-12 20 36)"/></g><g transform="translate(52,14) scale(.88)"><circle cx="20" cy="9" r="7.5"/><ellipse cx="8" cy="22" rx="6.5" ry="6"/><ellipse cx="32" cy="22" rx="6.5" ry="6"/><path d="M11 18H29L28 44H12Z"/><rect x="11" y="42" width="18" height="6"/><rect x="11.5" y="47" width="7.5" height="28"/><rect x="21" y="47" width="7.5" height="28"/><rect x="10" y="72" width="9.5" height="6" rx="1.5"/><rect x="20.5" y="72" width="9.5" height="6" rx="1.5"/><rect x="3" y="24" width="6" height="22" rx="3"/><rect x="31" y="24" width="6" height="22" rx="3"/><rect x="2" y="34" width="36" height="5" rx="1.5" transform="rotate(-12 20 36)"/></g>',C:'<g transform="translate(34,10)"><circle cx="20" cy="9" r="7.5"/><ellipse cx="8" cy="22" rx="6.5" ry="6"/><ellipse cx="32" cy="22" rx="6.5" ry="6"/><path d="M11 18H29L28 44H12Z"/><rect x="11" y="42" width="18" height="6"/><rect x="11.5" y="47" width="7.5" height="28"/><rect x="21" y="47" width="7.5" height="28"/><rect x="10" y="72" width="9.5" height="6" rx="1.5"/><rect x="20.5" y="72" width="9.5" height="6" rx="1.5"/><rect x="3" y="24" width="6" height="22" rx="3"/><rect x="31" y="24" width="6" height="22" rx="3"/><path d="M14 18Q-6 32 -4 66L2 78Q6 52 12 44Z"/><rect x="35" y="-2" width="3.2" height="32"/><rect x="31.5" y="28" width="10" height="2.8"/><rect x="18" y="-1" width="4" height="6"/></g>',Mo:'<g transform="translate(4,16)"><circle cx="18" cy="62" r="13" fill="none" stroke="currentColor" stroke-width="5"/><circle cx="72" cy="62" r="13" fill="none" stroke="currentColor" stroke-width="5"/><path d="M22 60L28 46L50 40L72 44L80 52L70 56L56 54L34 58Z"/><path d="M8 52L28 46L30 53L12 58Z"/><line x1="70" y1="46" x2="74" y2="62" stroke="currentColor" stroke-width="4"/><path d="M32 26L44 22L50 40L34 44Z"/><circle cx="44" cy="24" r="6.5"/><circle cx="50" cy="14" r="6.5"/><line x1="46" y1="28" x2="68" y2="40" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><line x1="34" y1="42" x2="50" y2="50" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></g>',MV:'<g transform="translate(0,22)"><rect x="8" y="40" width="84" height="16" rx="8"/><path d="M12 42L22 28H78L90 42Z"/><path d="M34 28L40 14H64L70 28Z"/><rect x="66" y="17" width="28" height="4" rx="1"/><rect x="90" y="15" width="6" height="8"/></g>'};
 function tico(c){return '<svg class="ti" viewBox="0 0 100 100" aria-hidden="true">'+(ICONS[c]||'')+'</svg>';}
 function need(m){return S.hrs[m.c];}
+var OPEN={};
+var PRESETS=['#c0392b','#e67e22','#f1c40f','#27ae60','#16a085','#2980b9','#1d3461','#8e44ad','#8b5a2b','#7f8c8d','#ecf0f1','#111111'];
+function colById(id){return S.cols.find(function(c){return c.id===id;});}
+function palOf(m){return m.pal.map(colById).filter(Boolean);}
+function palHTML(m){
+  var p=palOf(m),buy=p.filter(function(c){return !c.o;}).length;
+  var dots=p.map(function(c){return '<span class="sw s" style="background:'+c.h+'"></span>';}).join('');
+  var body=S.cols.length?S.cols.map(function(c){
+    var on=m.pal.indexOf(c.id)>=0;
+    return '<label class="pk"><input type="checkbox" class="pkc" data-id="'+m.id+'" data-c="'+c.id+'"'+(on?' checked':'')+((!on&&m.pal.length>=7)?' disabled':'')+'><span class="sw" style="background:'+c.h+'"></span><span class="nm">'+esc(c.n)+'</span>'+(c.o?'':'<span class="tag">to buy</span>')+'</label>';
+  }).join(''):'<span class="mu">Add colours to your library in Setup first.</span>';
+  return '<details class="pal" data-id="'+m.id+'"'+(OPEN[m.id]?' open':'')+'><summary>Colour palette · '+p.length+'/7'+(buy?' · '+buy+' to buy':'')+' '+dots+'</summary><div class="pklist">'+body+'</div></details>';
+}
+function shopHTML(){
+  var by={},order=[];
+  ordered().forEach(function(m){if(m.dh>=need(m))return;palOf(m).forEach(function(c){if(c.o)return;if(!by[c.id]){by[c.id]=[];order.push(c);}by[c.id].push(m.n);});});
+  return order.length?order.map(function(c){return '<div class="lc"><span class="sw" style="background:'+c.h+'"></span><span class="nm"><b>'+esc(c.n)+'</b><br><small class="mu">For: '+esc(by[c.id].join(', '))+'</small></span><button data-buy="'+c.id+'">Got it</button></div>';}).join(''):'<span class="mu">Nothing to buy yet. Colours marked Want to buy show up here once you add them to a model palette.</span>';
+}
+function renderLib(){
+  var q=($('cq').value||'').toLowerCase();
+  var L=S.cols.filter(function(c){return c.n.toLowerCase().indexOf(q)>=0;});
+  $('ccount').textContent=S.cols.length+' colours · '+S.cols.filter(function(c){return !c.o;}).length+' to buy';
+  $('lib').innerHTML=L.map(function(c){return '<div class="lc"><input type="color" value="'+c.h+'" data-c="'+c.id+'" aria-label="Shade of '+esc(c.n)+'"><span class="nm">'+esc(c.n)+'</span><select data-o="'+c.id+'"><option value="1"'+(c.o?' selected':'')+'>Owned</option><option value="0"'+(c.o?'':' selected')+'>Want to buy</option></select><button data-del="'+c.id+'" title="Delete">✕</button></div>';}).join('')||'<span class="mu">'+(S.cols.length?'No match.':'No colours yet. Add your first one above.')+'</span>';
+}
 var PR=[['H','High priority'],['M','Medium priority'],['L','Low priority']];
 var UNITS={day:1,week:7,fortnight:14};
 function monthCaps(){
@@ -171,9 +238,10 @@ function render(){
     return '<div class="m"><div>'+tico(m.c)+'<span class="code">'+m.c+'</span><span class="'+(ok?'done':'')+'">'+esc(m.n)+'</span>'+
      '<div class="bar"><i style="width:'+pct+'%"></i></div><small class="mu">'+fmtH(Math.min(m.dh,n))+' / '+fmtH(n)+' · '+remS(m)+' sessions left</small><select class="pr" data-id="'+m.id+'">'+PR.map(function(o){return '<option value="'+o[0]+'"'+(m.p===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></div>'+
      '<div class="row"><button data-a="dn" data-id="'+m.id+'" title="Undo a session">−</button><button class="p" data-a="up" data-id="'+m.id+'" title="Log a session done">+ session</button></div>'+
-     '<div class="row"><button data-a="mu" data-id="'+m.id+'" title="Move earlier">↑</button><button data-a="md" data-id="'+m.id+'" title="Move later">↓</button><button data-a="rm" data-id="'+m.id+'" title="Remove">✕</button></div></div>';
+     '<div class="row"><button data-a="mu" data-id="'+m.id+'" title="Move earlier">↑</button><button data-a="md" data-id="'+m.id+'" title="Move later">↓</button><button data-a="rm" data-id="'+m.id+'" title="Remove">✕</button></div>'+palHTML(m)+'</div>';
   }).join('')||'<span class="mu">Queue is empty.</span>';
 
+  $('shop').innerHTML=shopHTML();renderLib();
   $('warn').innerHTML=sc.left.length?'<div class="warn">Not everything fits in 2027: '+sc.left.map(function(x){return esc(x.m.n);}).join(', ')+' would spill into 2028. Try more or longer sessions, or reorder the queue.</div>':'';
 
   $('cal').innerHTML=sc.months.map(function(M){
@@ -197,6 +265,11 @@ $('list').onclick=function(e){
   render();
 };
 $('list').onchange=function(e){
+  if(e.target.classList.contains('pkc')){
+    var pm=S.models.find(function(x){return x.id===+e.target.dataset.id;}),cid=+e.target.dataset.c;
+    if(pm){if(e.target.checked){if(pm.pal.length<7&&pm.pal.indexOf(cid)<0)pm.pal.push(cid);}else pm.pal=pm.pal.filter(function(x){return x!==cid;});}
+    render();return;
+  }
   if(!e.target.classList.contains('pr'))return;
   var id=+e.target.dataset.id;
   S.models.forEach(function(m){if(m.id===id)m.p=e.target.value;});
@@ -205,7 +278,7 @@ $('list').onchange=function(e){
 $('hrs').onchange=function(e){var k=e.target.dataset.k;if(k){S.hrs[k]=+e.target.value;render();}};
 $('add').onclick=function(){
   var n=$('nm').value.trim();if(!n){$('nm').focus();return;}
-  var m={id:S.nid++,n:n,c:$('cd').value,dh:0,p:$('apr').value};
+  var m={id:S.nid++,n:n,c:$('cd').value,dh:0,p:$('apr').value,pal:[]};
   if($('pos').value==='next'){var f=S.models.findIndex(function(x){return x.p===m.p&&x.dh<need(x);});S.models.splice(f<0?S.models.length:f,0,m);}
   else S.models.push(m);
   $('nm').value='';render();
@@ -213,7 +286,7 @@ $('add').onclick=function(){
 $('fn').onchange=function(){S.freq.n=+this.value;render();};
 $('fu').onchange=function(){S.freq.unit=this.value;render();};
 $('len').onchange=function(){S.len=+this.value;render();};
-$('reset').onclick=function(){if(confirm('Reset everything to the starting list?')){S=start();norm();render();}};
+$('reset').onclick=function(){if(confirm('Reset everything, including your colour library, to the starting list?')){S=start();norm();render();}};
 $('fn').innerHTML=[1,2,3,4,5,6,7,8,9,10].map(function(n){return '<option value="'+n+'">'+n+'</option>';}).join('');
 $('len').innerHTML=[0.5,1,1.5,2,2.5,3].map(function(h){return '<option value="'+h+'">'+fmtH(h)+'</option>';}).join('');
 $('hrs').innerHTML=Object.keys(CODES).map(function(k){return '<label title="'+CODES[k][0]+'">'+k+' <select id="h_'+k+'" data-k="'+k+'">'+[1,2,3,4,5,6,7,8,9,10].map(function(n){return '<option value="'+n+'">'+n+' h</option>';}).join('')+'</select></label>';}).join('');
@@ -235,6 +308,33 @@ $('file').onchange=function(){
   };
   r.readAsText(f);this.value='';
 };
+$('list').addEventListener('toggle',function(e){if(e.target.classList&&e.target.classList.contains('pal'))OPEN[e.target.dataset.id]=e.target.open;},true);
+$('shop').onclick=function(e){var b=e.target.closest('button');if(!b||!b.dataset.buy)return;var c=colById(+b.dataset.buy);if(c){c.o=true;render();}};
+$('lib').onchange=function(e){
+  var t=e.target,c;
+  if(t.dataset.c){c=colById(+t.dataset.c);if(c){c.h=t.value;render();}}
+  if(t.dataset.o){c=colById(+t.dataset.o);if(c){c.o=t.value==='1';render();}}
+};
+$('lib').onclick=function(e){
+  var b=e.target.closest('button');if(!b||!b.dataset.del)return;
+  var id=+b.dataset.del,c=colById(id);if(!c)return;
+  var used=S.models.filter(function(m){return m.pal.indexOf(id)>=0;}).length;
+  if(!confirm('Delete '+c.n+'?'+(used?' It is used on '+used+' model(s) and will be removed from their palettes.':'')))return;
+  S.cols=S.cols.filter(function(x){return x.id!==id;});
+  S.models.forEach(function(m){m.pal=m.pal.filter(function(x){return x!==id;});});
+  render();
+};
+$('cadd').onclick=function(){
+  var n=$('cn').value.trim();if(!n){$('cn').focus();return;}
+  S.cols.push({id:S.cid++,n:n,h:$('cc').value,o:$('co').value==='1'});
+  $('cn').value='';render();
+};
+$('presets').innerHTML=PRESETS.map(function(h){return '<button class="pre" style="background:'+h+'" data-h="'+h+'" aria-label="Preset '+h+'"></button>';}).join('');
+$('presets').onclick=function(e){var b=e.target.closest('button');if(b)$('cc').value=b.dataset.h;};
+$('cq').oninput=renderLib;
+function show(){var q=location.hash==='#queue';$('pg1').hidden=q;$('pg2').hidden=!q;window.scrollTo(0,0);}
+window.addEventListener('hashchange',show);show();
+document.addEventListener('click',function(e){var g=e.target.closest('[data-go]');if(g)location.hash=g.dataset.go;});
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}
 render();
 </script>
